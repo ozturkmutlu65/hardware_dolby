@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.aura.Aura
@@ -46,13 +47,17 @@ class MainActivity : ComponentActivity() {
                 var page by rememberSaveable { mutableStateOf(Page.HOME) }
                 val home = { page = Page.HOME }
                 BackHandler(enabled = page != Page.HOME, onBack = home)
+                // Keeps the place in the list of a page while another one is open
+                val states = rememberSaveableStateHolder()
                 AnimatedContent(targetState = page, label = "page") { target ->
-                    when (target) {
-                        Page.HOME -> HomeScreen(onBack = { finish() }, onOpen = { page = it })
-                        Page.EQUALIZER -> EqualizerScreen(onBack = home)
-                        Page.HEADPHONES -> HeadphonesScreen(onBack = home)
-                        Page.APPS -> AppsScreen(onBack = home)
-                        Page.SETTINGS -> SettingsScreen(onBack = home)
+                    states.SaveableStateProvider(target) {
+                        when (target) {
+                            Page.HOME -> HomeScreen(onBack = { finish() }, onOpen = { page = it })
+                            Page.EQUALIZER -> EqualizerScreen(onBack = home)
+                            Page.HEADPHONES -> HeadphonesScreen(onBack = home)
+                            Page.APPS -> AppsScreen(onBack = home)
+                            Page.SETTINGS -> SettingsScreen(onBack = home)
+                        }
                     }
                 }
             }

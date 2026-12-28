@@ -336,9 +336,11 @@ private fun Modes(modes: List<Mode>, selected: String, onNew: () -> Unit) {
     val state = rememberLazyListState()
     LaunchedEffect(selected) {
         val index = modes.indexOfFirst { it.id == selected }
-        if (state.layoutInfo.visibleItemsInfo.none { it.index == index } && index >= 0) {
-            state.animateScrollToItem(index)
+        val layout = state.layoutInfo
+        val whole = layout.visibleItemsInfo.any {
+            it.index == index && it.offset >= 0 && it.offset + it.size <= layout.viewportEndOffset
         }
+        if (index >= 0 && !whole) state.animateScrollToItem((index - 1).coerceAtLeast(0))
     }
     LazyRow(
         state = state,

@@ -57,19 +57,22 @@ adb shell input swipe 300 1000 300 700 600
 sleep 1
 shot equalizer
 adb shell input keyevent BACK; sleep 2
-swipe; swipe
+swipe; swipe; swipe
 tap "Kulaklık düzeltmesi"
 sleep 10
-adb shell input tap 500 700; sleep 1
+tap "Kulaklık modeli"
 adb shell input text "redmi%sbuds"; sleep 2
+tap "Redmi Buds 6 Pro (ANC on)"
+sleep 3
 shot headphones
-adb shell input keyevent BACK; sleep 1
-adb shell input keyevent BACK; sleep 2
+tap "Geri"
 tap "Uygulamaya göre mod"
 sleep 3
+tap "YouTube"
+tap "Film"
 shot apps
-adb shell input keyevent BACK; sleep 2
-adb shell input swipe 500 500 500 2000 200; adb shell input swipe 500 500 500 2000 200; sleep 1
+tap "Geri"
+shot home4
 tap "Ayarlar"
 shot settings
 
