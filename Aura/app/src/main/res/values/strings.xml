@@ -64,6 +64,7 @@
     <string name="correction">Headphone correction</string>
     <string name="correction_none">Find your headphones</string>
     <string name="correction_about">Corrects the measured flaws of a headphone model. It is used only with “%1$s”.</string>
+    <string name="correction_connect">Connect your headphones first. Each one keeps its own correction.</string>
     <string name="correction_search">Headphone model</string>
     <string name="correction_not_found">This model isn\'t in the list. Try a shorter name.</string>
     <string name="correction_offline">Couldn\'t download it. Check your connection.</string>

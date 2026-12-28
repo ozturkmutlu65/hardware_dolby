@@ -102,6 +102,21 @@ fun HeadphonesScreen(onBack: () -> Unit) {
         onBack = onBack,
         snackbar = snackbar,
     ) {
+        // It would only make the phone's own speakers worse
+        if (output.kind == AudioRoute.Kind.SPEAKER) {
+            item(key = "speaker") {
+                Text(
+                    text = stringResource(R.string.correction_connect),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                )
+            }
+            return@Screen
+        }
+
         item(key = "about") {
             Text(
                 text = stringResource(R.string.correction_about, output.name),

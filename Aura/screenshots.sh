@@ -59,11 +59,6 @@ shot equalizer
 adb shell input keyevent BACK; sleep 2
 swipe; swipe; swipe
 tap "Kulaklık düzeltmesi"
-sleep 10
-tap "Kulaklık modeli"
-adb shell input text "redmi%sbuds"; sleep 2
-tap "Redmi Buds 6 Pro (ANC on)"
-sleep 3
 shot headphones
 tap "Geri"
 tap "Uygulamaya göre mod"

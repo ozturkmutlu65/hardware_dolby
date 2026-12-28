@@ -63,6 +63,7 @@
     <string name="correction">Kulaklık düzeltmesi</string>
     <string name="correction_none">Kulaklığını bul</string>
     <string name="correction_about">Kulaklık modelinin ölçülmüş kusurlarını düzeltir. Yalnızca “%1$s” için kullanılır.</string>
+    <string name="correction_connect">Önce kulaklığını bağla. Her kulaklık kendi düzeltmesini saklar.</string>
     <string name="correction_search">Kulaklık modeli</string>
     <string name="correction_not_found">Bu model listede yok. Daha kısa bir ad dene.</string>
     <string name="correction_offline">İndirilemedi. Bağlantını kontrol et.</string>
