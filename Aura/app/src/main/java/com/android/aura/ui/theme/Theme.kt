@@ -69,7 +69,7 @@ private val AuraTypography = Typography().let { base ->
  * Whether the app should be dark with these settings.
  */
 @Composable
-fun Settings.Values.isDark(): Boolean = when (themeMode) {
+fun Settings.isDark(): Boolean = when (themeMode) {
     Settings.ThemeMode.SYSTEM -> isSystemInDarkTheme()
     Settings.ThemeMode.DARK -> true
     Settings.ThemeMode.LIGHT -> false
@@ -77,7 +77,7 @@ fun Settings.Values.isDark(): Boolean = when (themeMode) {
 
 @Composable
 fun AuraTheme(
-    settings: Settings.Values,
+    settings: Settings,
     content: @Composable () -> Unit,
 ) {
     val dark = settings.isDark()
