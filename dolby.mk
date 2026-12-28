@@ -45,9 +45,9 @@ PRODUCT_VENDOR_PROPERTIES += \
     vendor.audio.dolby.ds2.enabled=false \
     vendor.audio.dolby.ds2.hardbypass=false
 
-# LunarisDolby
+# Aura
 PRODUCT_PACKAGES += \
-    LunarisDolby
+    Aura
 
 # USE_HWDAP must be defined before inheriting this product file.
 $(call soong_config_set_bool,dolby_codec2,use_hwdap,$(USE_HWDAP))

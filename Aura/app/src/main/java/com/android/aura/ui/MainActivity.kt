@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Mutlu
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.aura.ui
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.aura.Aura
+import com.android.aura.ui.theme.AuraTheme
+import com.android.aura.ui.theme.isDark
+
+enum class Page { HOME, EQUALIZER, HEADPHONES, APPS, SETTINGS }
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        setContent {
+            val settings by Aura.settings.values.collectAsStateWithLifecycle()
+            val dark = settings.isDark()
+
+            LaunchedEffect(dark) {
+                val style = when (dark) {
+                    true -> SystemBarStyle.dark(Color.TRANSPARENT)
+                    false -> SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+
+            AuraTheme(settings) {
+                var page by rememberSaveable { mutableStateOf(Page.HOME) }
+                val home = { page = Page.HOME }
+                BackHandler(enabled = page != Page.HOME, onBack = home)
+                AnimatedContent(targetState = page, label = "page") { target ->
+                    when (target) {
+                        Page.HOME -> HomeScreen(onBack = { finish() }, onOpen = { page = it })
+                        Page.EQUALIZER -> EqualizerScreen(onBack = home)
+                        Page.HEADPHONES -> HeadphonesScreen(onBack = home)
+                        Page.APPS -> AppsScreen(onBack = home)
+                        Page.SETTINGS -> SettingsScreen(onBack = home)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The finger may still be on the button when the screen goes off
+        Aura.comparing.value = false
+    }
+}
