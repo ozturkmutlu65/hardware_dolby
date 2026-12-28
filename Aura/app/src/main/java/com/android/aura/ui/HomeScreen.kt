@@ -105,10 +105,6 @@ fun HomeScreen(onBack: () -> Unit, onOpen: (Page) -> Unit) {
             }
         },
     ) {
-        if (engine == DolbyEngine.State.MISSING) {
-            item(key = "missing") { Notice(stringResource(R.string.engine_missing)) }
-        }
-
         item(key = "orb") {
             Header(
                 mode = mode,
@@ -117,6 +113,11 @@ fun HomeScreen(onBack: () -> Unit, onOpen: (Page) -> Unit) {
                 playing = playing.isNotEmpty(),
                 byApp = active.byApp,
             )
+        }
+
+        // Not above the header: the list would stay where it is and hide it
+        if (engine == DolbyEngine.State.MISSING) {
+            item(key = "missing") { Notice(stringResource(R.string.engine_missing)) }
         }
 
         item(key = "modes") {
@@ -470,6 +471,7 @@ private fun ToneSlider(title: Int, value: Int, onChange: (Int) -> Unit) = Slider
     value = value,
     range = -100..100,
     text = if (value > 0) "+$value" else "$value",
+    centered = true,
     // Zero is hard to hit otherwise
     onChange = { onChange(if (it in -4..4) 0 else it) },
 )

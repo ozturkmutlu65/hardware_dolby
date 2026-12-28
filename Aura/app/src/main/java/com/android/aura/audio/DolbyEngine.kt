@@ -79,9 +79,9 @@ class DolbyEngine(scope: CoroutineScope) {
                 return
             } catch (e: Exception) {
                 // The audio server isn't there yet at boot, and takes the effect along when it dies
-                Log.w(TAG, "Attempt ${attempt + 1} failed", e)
                 disconnect()
-                if (++attempt >= 3) _state.value = State.MISSING
+                if (++attempt <= 3) Log.w(TAG, "Attempt $attempt failed", e)
+                if (attempt >= 3) _state.value = State.MISSING
                 delay((500L shl attempt.coerceAtMost(6)).coerceAtMost(30_000))
             }
         }

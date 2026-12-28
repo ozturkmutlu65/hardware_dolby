@@ -5,6 +5,7 @@
 
 package com.android.aura.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -196,7 +201,10 @@ fun SwitchRow(
 
 /**
  * A slider with its name and value above it.
+ *
+ * @param centered Whether it's filled from the middle, for values that go both ways
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderRow(
     title: String,
@@ -204,6 +212,7 @@ fun SliderRow(
     range: IntRange,
     text: String,
     enabled: Boolean = true,
+    centered: Boolean = false,
     onChange: (Int) -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
@@ -223,7 +232,38 @@ fun SliderRow(
             },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             enabled = enabled,
+            track = { state ->
+                Track(
+                    from = if (centered) 0.5f else 0f,
+                    to = (state.value - range.first) / (range.last - range.first),
+                    enabled = enabled,
+                )
+            },
             modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+@Composable
+private fun Track(from: Float, to: Float, enabled: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val active = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)
+    val inactive = colors.surfaceContainerHighest
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(12.dp),
+    ) {
+        val radius = CornerRadius(size.height / 2)
+        drawRoundRect(inactive, cornerRadius = radius)
+        // It ends under the thumb, only its other end has to be round
+        val left = size.width * minOf(from, to)
+        val right = size.width * maxOf(from, to)
+        drawRoundRect(
+            color = active,
+            topLeft = Offset(left, 0f),
+            size = Size(right - left, size.height),
+            cornerRadius = CornerRadius(minOf(size.height, right - left) / 2),
         )
     }
 }

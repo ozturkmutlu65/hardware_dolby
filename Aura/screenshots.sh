@@ -11,10 +11,13 @@ APP=com.android.aura
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell cmd locale set-app-locales $APP --locales tr-TR
 adb shell cmd uimode night yes
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_ime_with_hard_keyboard 0
 adb logcat -c
+sleep 20
 
 tap() {
-    adb exec-out uiautomator dump /dev/tty > /tmp/ui.xml
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml
     local at
     at=$(python3 - "$1" <<'P'
 import re, sys
