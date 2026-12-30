@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.android.aura.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Where media plays, and which app plays it.
  */
-class AudioRoute(private val context: Context, private val onPlaybackStarted: () -> Unit) {
+class AudioRoute(private val context: Context, private val onMoved: () -> Unit) {
     enum class Kind { SPEAKER, BLUETOOTH, WIRED, OTHER }
 
     data class Output(val key: String, val kind: Kind, val name: String)
@@ -36,7 +37,17 @@ class AudioRoute(private val context: Context, private val onPlaybackStarted: ()
     private val _playing = MutableStateFlow<Set<String>>(setOf())
     val playing: StateFlow<Set<String>> = _playing.asStateFlow()
 
-    private val settle = Runnable { _output.value = readOutput() }
+    private val settle = Runnable {
+        _output.value = readOutput()
+        report()
+    }
+    private var reportPending = false
+    private var reported = 0L
+    private val report = Runnable {
+        reportPending = false
+        reported = SystemClock.uptimeMillis()
+        onMoved()
+    }
     private val silence = Runnable { _playing.value = setOf() }
 
     init {
@@ -72,13 +83,24 @@ class AudioRoute(private val context: Context, private val onPlaybackStarted: ()
             .distinct()
             .flatMap { context.packageManager.getPackagesForUid(it)?.toList().orEmpty() }
             .toSet()
-        val started = _playing.value.isEmpty() && packages.isNotEmpty()
         handler.removeCallbacks(silence)
         // Between two songs it's silent for a moment, the mode of the app must not go and come back
         if (packages.isEmpty()) handler.postDelayed(silence, 3000) else _playing.value = packages
         // The output can also be chosen by hand, without a device coming or going
         _output.value = readOutput()
-        if (started) onPlaybackStarted()
+        if (packages.isNotEmpty()) report()
+    }
+
+    /**
+     * The effect may be on another output now. A little later, when the move is through, and not
+     * for each of the many short sounds of a game.
+     */
+    private fun report() {
+        if (reportPending) return
+        reportPending = true
+        handler.postAtTime(
+            report, maxOf(SystemClock.uptimeMillis() + 500, reported + 3000),
+        )
     }
 
     private fun readOutput(): Output {

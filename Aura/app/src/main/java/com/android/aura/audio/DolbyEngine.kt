@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -33,8 +34,10 @@ class DolbyEngine(scope: CoroutineScope) {
     enum class State { CONNECTING, READY, MISSING }
 
     private val target = MutableStateFlow<Target?>(null)
-    /** Changes when the effect has to be looked at. */
+    /** Changes when everything has to be sent again. */
     private val round = MutableStateFlow(0)
+    /** Changes when the effect has to be looked at. */
+    private val look = MutableStateFlow(0)
 
     private val _state = MutableStateFlow(State.CONNECTING)
     val state: StateFlow<State> = _state.asStateFlow()
@@ -49,11 +52,16 @@ class DolbyEngine(scope: CoroutineScope) {
         @OptIn(ExperimentalCoroutinesApi::class)
         scope.launch(Dispatchers.IO.limitedParallelism(1)) {
             var seen = 0
-            combine(target, round) { t, r -> t to r }
-                .collectLatest { (wanted, number) ->
+            var looked = 0
+            combine(target, round, look, ::Triple)
+                .collectLatest { (wanted, number, lookNumber) ->
                     if (wanted == null) return@collectLatest
                     if (number != seen) {
                         seen = number
+                        forget()
+                    }
+                    if (lookNumber != looked) {
+                        looked = lookNumber
                         inspect()
                     }
                     apply(wanted)
@@ -66,12 +74,14 @@ class DolbyEngine(scope: CoroutineScope) {
     }
 
     /**
-     * Looks whether the effect still is as it was left: another app or a restart of the audio
-     * server may have reset it. Only then everything is sent again, it can be heard.
+     * Sends everything again. Android moves the effect between its outputs when a player or a
+     * device comes or goes, and the engine is set up anew there. The sound of the mode can get lost
+     * in that, and there is no event for it.
      */
-    fun refresh() {
-        round.value++
-    }
+    fun refresh() = round.update { it + 1 }
+
+    /** Looks whether the effect is still there and ours, which can't be heard. */
+    fun check() = look.update { it + 1 }
 
     private suspend fun apply(wanted: Target) {
         var attempt = 0
@@ -93,8 +103,10 @@ class DolbyEngine(scope: CoroutineScope) {
     private fun inspect() {
         val effect = effect ?: return
         try {
-            val same = effect.hasControl() && read(effect, ENABLE) == sentEnabled?.toInt() &&
-                (sentEnabled == false || read(effect, PROFILE) == sentProfile)
+            // No answer isn't a difference, or everything would be sent again each time
+            fun same(param: Int, sent: Int?) = read(effect, param).let { it == null || it == sent }
+            val same = effect.hasControl() && same(ENABLE, sentEnabled?.toInt()) &&
+                (sentEnabled == false || same(PROFILE, sentProfile))
             if (!same) forget()
         } catch (e: Exception) {
             Log.w(TAG, "The effect is gone", e)
@@ -122,6 +134,11 @@ class DolbyEngine(scope: CoroutineScope) {
 
         val tuning = wanted.tuning
         if (sentProfile != tuning.base) {
+            // The engine does nothing for a profile that it believes to have already, so it gets
+            // another one first when that isn't known
+            if (sentProfile == null) {
+                write(effect, intArrayOf(PROFILE, 1, (tuning.base + 1) % PROFILES))
+            }
             write(effect, intArrayOf(PROFILE, 1, tuning.base))
             sentProfile = tuning.base
             // The engine keeps the values per profile, and modes can share one
@@ -197,6 +214,7 @@ class DolbyEngine(scope: CoroutineScope) {
         const val VALUES = 5
         const val ENABLE = 0
         const val PROFILE = 0xA000000
+        const val PROFILES = Tuning.BASE_CUSTOM + 1
         const val SET_PROFILE_PARAM = 0x1000000
 
         init {

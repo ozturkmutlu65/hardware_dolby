@@ -66,8 +66,7 @@ object Aura {
     fun init(app: Application) {
         settings = SettingsStore(app, scope)
         engine = DolbyEngine(scope)
-        // Another app may have changed the effect since the last time something played
-        route = AudioRoute(app, onPlaybackStarted = { engine.refresh() })
+        route = AudioRoute(app, onMoved = { engine.refresh() })
         autoEq = AutoEqSource(app)
 
         active = combine(settings.values, route.output, route.playing) { values, output, playing ->
@@ -96,7 +95,7 @@ object Aura {
             route.playing.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { playing ->
                 while (playing) {
                     delay(20_000)
-                    engine.refresh()
+                    engine.check()
                 }
             }
         }

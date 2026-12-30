@@ -68,5 +68,6 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // The finger may still be on the button when the screen goes off
         Aura.comparing.value = false
+        Aura.engine.refresh()
     }
 }
