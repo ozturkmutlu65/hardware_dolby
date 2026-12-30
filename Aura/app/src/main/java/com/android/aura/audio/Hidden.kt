@@ -31,6 +31,11 @@ object Hidden {
             .getDeclaredMethod("setParameter", ByteArray::class.java, ByteArray::class.java)
             .apply { isAccessible = true }
     }
+    private val getParameter by lazy {
+        AudioEffect::class.java
+            .getDeclaredMethod("getParameter", int, ByteArray::class.java)
+            .apply { isAccessible = true }
+    }
     private val devicesForAttributes by lazy {
         AudioManager::class.java
             .getMethod("getDevicesForAttributes", AudioAttributes::class.java)
@@ -49,6 +54,11 @@ object Hidden {
 
     fun setParameter(effect: AudioEffect, param: ByteArray, value: ByteArray): Int = unwrap {
         setParameter.invoke(effect, param, value) as Int
+    }
+
+    /** @return The size of the value, or an error below 0 */
+    fun getParameter(effect: AudioEffect, param: Int, value: ByteArray): Int = unwrap {
+        getParameter.invoke(effect, param, value) as Int
     }
 
     /** Type and address of the output that plays [attributes], or null if it isn't known. */

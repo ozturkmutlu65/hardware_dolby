@@ -36,6 +36,9 @@ class AudioRoute(private val context: Context, private val onPlaybackStarted: ()
     private val _playing = MutableStateFlow<Set<String>>(setOf())
     val playing: StateFlow<Set<String>> = _playing.asStateFlow()
 
+    private val settle = Runnable { _output.value = readOutput() }
+    private val silence = Runnable { _playing.value = setOf() }
+
     init {
         manager.registerAudioDeviceCallback(
             object : AudioDeviceCallback() {
@@ -62,8 +65,6 @@ class AudioRoute(private val context: Context, private val onPlaybackStarted: ()
         handler.postDelayed(settle, 1000)
     }
 
-    private val settle = Runnable { _output.value = readOutput() }
-
     private fun played(configs: List<AudioPlaybackConfiguration>) {
         val packages = configs
             .filter { it.audioAttributes.usage in MEDIA_USAGES }
@@ -72,7 +73,9 @@ class AudioRoute(private val context: Context, private val onPlaybackStarted: ()
             .flatMap { context.packageManager.getPackagesForUid(it)?.toList().orEmpty() }
             .toSet()
         val started = _playing.value.isEmpty() && packages.isNotEmpty()
-        _playing.value = packages
+        handler.removeCallbacks(silence)
+        // Between two songs it's silent for a moment, the mode of the app must not go and come back
+        if (packages.isEmpty()) handler.postDelayed(silence, 3000) else _playing.value = packages
         // The output can also be chosen by hand, without a device coming or going
         _output.value = readOutput()
         if (started) onPlaybackStarted()

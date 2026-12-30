@@ -20,6 +20,7 @@ class SummaryProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val context = context ?: return null
+        if (!Aura.ready) return null
         val summary = when (Aura.settings.values.value.enabled) {
             true -> Aura.active.value.mode.label(context)
             false -> context.getString(R.string.off)

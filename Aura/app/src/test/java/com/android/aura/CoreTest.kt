@@ -106,4 +106,10 @@ class CoreTest {
         assertEquals("2.3k", formatHz(2250))
         assertEquals("19.7k", formatHz(19688))
     }
+
+    @Test
+    fun theSameHeadphonesAreListedOnce() {
+        val line = "- [A B](./x/A%20B) by x"
+        assertEquals(1, AutoEq.parseIndex("$line\n$line").size)
+    }
 }

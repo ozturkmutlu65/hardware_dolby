@@ -33,7 +33,7 @@ class DolbyEngine(scope: CoroutineScope) {
     enum class State { CONNECTING, READY, MISSING }
 
     private val target = MutableStateFlow<Target?>(null)
-    /** Changes when everything has to be sent again. */
+    /** Changes when the effect has to be looked at. */
     private val round = MutableStateFlow(0)
 
     private val _state = MutableStateFlow(State.CONNECTING)
@@ -54,7 +54,7 @@ class DolbyEngine(scope: CoroutineScope) {
                     if (wanted == null) return@collectLatest
                     if (number != seen) {
                         seen = number
-                        forget()
+                        inspect()
                     }
                     apply(wanted)
                 }
@@ -65,7 +65,10 @@ class DolbyEngine(scope: CoroutineScope) {
         target.value = wanted
     }
 
-    /** Sends everything again: another app or a restart of the audio server may have reset it. */
+    /**
+     * Looks whether the effect still is as it was left: another app or a restart of the audio
+     * server may have reset it. Only then everything is sent again, it can be heard.
+     */
     fun refresh() {
         round.value++
     }
@@ -85,6 +88,27 @@ class DolbyEngine(scope: CoroutineScope) {
                 delay((500L shl attempt.coerceAtMost(6)).coerceAtMost(30_000))
             }
         }
+    }
+
+    private fun inspect() {
+        val effect = effect ?: return
+        try {
+            val same = effect.hasControl() && read(effect, ENABLE) == sentEnabled?.toInt() &&
+                (sentEnabled == false || read(effect, PROFILE) == sentProfile)
+            if (!same) forget()
+        } catch (e: Exception) {
+            Log.w(TAG, "The effect is gone", e)
+            disconnect()
+        }
+    }
+
+    /** @return null if the engine doesn't tell */
+    private fun read(effect: AudioEffect, param: Int): Int? {
+        val value = ByteArray(12)
+        val status = Hidden.getParameter(effect, VALUES + param, value)
+        check(status != AudioEffect.ERROR_DEAD_OBJECT) { "The effect died" }
+        if (status < 0) return null
+        return ByteBuffer.wrap(value).order(ByteOrder.LITTLE_ENDIAN).getInt()
     }
 
     private fun send(wanted: Target) {

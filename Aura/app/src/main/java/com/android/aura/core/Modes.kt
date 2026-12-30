@@ -125,7 +125,8 @@ object AutoEq {
         LINE.find(line.trim())?.destructured?.let { (name, path, source) ->
             Entry(name, source, path)
         }
-    }.toList()
+        // The screen crashes on the same one twice
+    }.distinctBy { it.url }.toList()
 
     fun search(entries: List<Entry>, query: String, limit: Int = 60): List<Entry> {
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }

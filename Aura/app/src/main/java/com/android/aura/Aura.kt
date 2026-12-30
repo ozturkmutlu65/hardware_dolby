@@ -16,12 +16,15 @@ import com.android.aura.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -54,6 +57,9 @@ object Aura {
     lateinit var active: StateFlow<Active>
         private set
 
+    /** Other apps can ask the provider before [init] is through. */
+    val ready get() = ::active.isInitialized
+
     /** The effect is off while this is held, to hear the difference. */
     val comparing = MutableStateFlow(false)
 
@@ -83,6 +89,16 @@ object Aura {
                     correction = values.correctionOf(output.key),
                 )
             }.distinctUntilChanged().collect { engine.set(it) }
+        }
+
+        // The audio server can also restart, or another app take the effect, in the middle of a song
+        scope.launch {
+            route.playing.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { playing ->
+                while (playing) {
+                    delay(20_000)
+                    engine.refresh()
+                }
+            }
         }
 
         // The quick settings tile follows
